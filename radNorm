@@ -1,0 +1,62 @@
+var reference = ee.Image('projects/ee-//')
+  .select(bands)
+  .clip(aoi);
+  
+var target = ee.Image('projects/ee-//')
+  .select(bands)
+  .clip(aoi)
+  .register(reference, 100);
+
+var visParams = {
+  bands  : ['b6', 'b4', 'b2'],
+  min   : 0,
+  max   : 3000
+};
+
+Map.centerObject(aoi, 14);
+Map.addLayer(reference, visParams, 'Reference Image');
+Map.addLayer(target, visParams, 'Target Image');
+
+// Measuring Spectral Distance
+var distance = reference.spectralDistance(target, 'SID');
+Map.addLayer(distance, {min: 0, max: 0.4}, 'Spectral distance');
+
+// Selecting Stable Pixels
+var threshold = distance.reduceRegion({
+  reducer: ee.Reducer.percentile([10]),
+  geometry: aoi,
+  scale: 1,
+  bestEffort: true,
+  maxPixels: 1e6,
+}).getNumber('distance');
+
+var pif = distance.lt(threshold);
+Map.addLayer(pif, {}, 'PIF mask');
+
+//Applying the Transformation
+function matchBand(band) {
+  var refPif = reference.select([band]).updateMask(pif);
+  var targetPif = target.select([band]).updateMask(pif);
+  
+  var args = {
+    reducer: ee.Reducer.linearFit(),
+    geometry: aoi,
+    scale: 1,
+    maxPixels: 1e6,
+    bestEffort: true
+  };
+  
+  var coeffs = ee.Image.cat([targetPif, refPif])
+  .reduceRegion(args);
+  
+  return target
+  .select([band])
+  .multiply(coeffs.getNumber('scale'))
+  .add(coeffs.getNumber('offset'));
+}
+
+var matchedBands = bands.map(matchBand);
+var matched = ee.ImageCollection(matchedBands).toBands().rename(bands);
+
+Map.addLayer(matched, visParams, 'Target (Matched)');
+Map.addLayer(target, visParams, 'Target (Original)');
