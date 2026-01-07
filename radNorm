@@ -1,4 +1,5 @@
-
+// The present code was implemented from the work of Earth Engine developer community
+// URL : https://developers.google.com/earth-engine/tutorials/community/pseudo-invariant-feature-matching
 
 var bands = ee.List(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8']);
 
