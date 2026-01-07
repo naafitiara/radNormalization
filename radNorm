@@ -1,21 +1,17 @@
+
+
+var bands = ee.List(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8']);
+
+// Citra yang digunakan sebagai referensi
 var reference = ee.Image('projects/ee-//')
   .select(bands)
   .clip(aoi);
-  
+
+// Citra yang digunakan sebagai target
 var target = ee.Image('projects/ee-//')
   .select(bands)
   .clip(aoi)
   .register(reference, 100);
-
-var visParams = {
-  bands  : ['b6', 'b4', 'b2'],
-  min   : 0,
-  max   : 3000
-};
-
-Map.centerObject(aoi, 14);
-Map.addLayer(reference, visParams, 'Reference Image');
-Map.addLayer(target, visParams, 'Target Image');
 
 // Measuring Spectral Distance
 var distance = reference.spectralDistance(target, 'SID');
